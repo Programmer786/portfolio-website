@@ -433,6 +433,63 @@
   .blob-1 { width:500px; height:500px; background:rgba(201,168,76,0.04); top:-100px; right:-100px; }
   .blob-2 { width:400px; height:400px; background:rgba(50,80,180,0.05); bottom:20%; left:-150px; }
 
+  /* Upload zone */
+  .upload-zone {
+    width:100%; min-height:130px; border:2px dashed rgba(201,168,76,0.25);
+    border-radius:8px; display:flex; align-items:center; justify-content:center;
+    cursor:pointer; transition:all 0.3s; margin-top:0.8rem;
+    background:rgba(201,168,76,0.03); position:relative; overflow:hidden;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color:rgba(201,168,76,0.6); background:rgba(201,168,76,0.07);
+  }
+  .upload-placeholder { text-align:center; pointer-events:none; }
+  .upload-icon { font-size:1.8rem; margin-bottom:0.4rem; opacity:0.5; }
+  .upload-text { font-size:0.82rem; color:#a8b2c8; font-weight:500; }
+  .upload-sub { font-size:0.72rem; color:#6b7a9a; margin-top:0.2rem; }
+  /* Thumb grid inside upload zone */
+  .thumb-grid {
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(72px,1fr));
+    gap:6px; padding:10px; width:100%;
+  }
+  .thumb-item {
+    aspect-ratio:16/10; border-radius:4px; overflow:hidden;
+    border:1px solid rgba(255,255,255,0.1); position:relative;
+    cursor:pointer;
+  }
+  .thumb-item img { width:100%; height:100%; object-fit:cover; display:block; }
+  .thumb-item .del-btn {
+    position:absolute; top:2px; right:2px;
+    width:16px; height:16px; border-radius:50%;
+    background:rgba(255,95,87,0.9); color:#fff;
+    font-size:9px; display:none; align-items:center; justify-content:center;
+    cursor:pointer; border:none; line-height:1;
+  }
+  .thumb-item:hover .del-btn { display:flex; }
+  .upload-count {
+    position:absolute; bottom:6px; right:8px;
+    font-size:0.7rem; color:#c9a84c; font-weight:600;
+    background:rgba(10,14,26,0.85); padding:2px 7px; border-radius:10px;
+  }
+  /* View button */
+  .view-btn {
+    padding:0.45rem 1.1rem; background:rgba(201,168,76,0.15);
+    border:1px solid rgba(201,168,76,0.4); border-radius:4px;
+    color:#c9a84c; font-size:0.78rem; font-weight:600;
+    cursor:pointer; letter-spacing:0.06em; transition:all 0.2s;
+    font-family:'DM Sans',sans-serif; white-space:nowrap;
+  }
+  .view-btn:hover { background:rgba(201,168,76,0.28); }
+  /* Lightbox thumb strip scrollbar */
+  #lb-thumbs::-webkit-scrollbar { height:4px; }
+  #lb-thumbs::-webkit-scrollbar-track { background:transparent; }
+  #lb-thumbs::-webkit-scrollbar-thumb { background:rgba(201,168,76,0.3); border-radius:2px; }
+  /* Lightbox arrow hover */
+  #lb-prev:hover, #lb-next:hover { background:rgba(201,168,76,0.2); border-color:rgba(201,168,76,0.5); }
+
+  #modalBox { opacity:0; transform:scale(0.95); transition:all 0.3s cubic-bezier(0.16,1,0.3,1); }
+  #mScreenshot { transition:opacity 0.3s; }
+
   @media (max-width:900px) {
     nav { padding:1rem 1.5rem; }
     .nav-links, .nav-cta { display:none; }
@@ -756,95 +813,207 @@
   </div>
 </section>
 
-<!-- PROJECTS -->
+<!-- ═══════════ IMAGE LIGHTBOX MODAL ═══════════ -->
+<div id="lightbox" style="display:none;position:fixed;inset:0;z-index:3000;background:rgba(4,7,16,0.97);flex-direction:column;">
+  <!-- Top bar -->
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;border-bottom:1px solid rgba(255,255,255,0.07);flex-shrink:0;">
+    <div>
+      <div id="lb-tag" style="font-size:0.7rem;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;color:#c9a84c;margin-bottom:0.25rem;"></div>
+      <div id="lb-title" style="font-family:'Playfair Display',serif;font-size:1.3rem;font-weight:700;color:#f0f4ff;"></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:1rem;">
+      <span id="lb-counter" style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;color:#6b7a9a;"></span>
+      <!-- Add more screenshots button -->
+      <label id="lb-add-btn" style="padding:0.5rem 1.1rem;background:rgba(201,168,76,0.12);border:1px solid rgba(201,168,76,0.35);border-radius:4px;color:#c9a84c;font-size:0.78rem;font-weight:600;cursor:pointer;letter-spacing:0.06em;white-space:nowrap;">
+        + Add Screenshots
+        <input type="file" id="lb-add-input" accept="image/*" multiple style="display:none;">
+      </label>
+      <button onclick="closeLightbox()" style="width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);color:#f0f4ff;font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;">✕</button>
+    </div>
+  </div>
+  <!-- Main image area -->
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;position:relative;padding:1rem 5rem;min-height:0;">
+    <!-- Prev arrow -->
+    <button onclick="lbNav(-1)" id="lb-prev" style="position:absolute;left:1rem;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);color:#f0f4ff;font-size:1.4rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s;z-index:2;">‹</button>
+    <!-- Image -->
+    <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;">
+      <img id="lb-img" src="" alt="screenshot" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;border:1px solid rgba(255,255,255,0.08);box-shadow:0 20px 60px rgba(0,0,0,0.6);transition:opacity 0.25s;">
+    </div>
+    <!-- Next arrow -->
+    <button onclick="lbNav(1)" id="lb-next" style="position:absolute;right:1rem;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);color:#f0f4ff;font-size:1.4rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s;z-index:2;">›</button>
+  </div>
+  <!-- Thumbnail strip -->
+  <div id="lb-thumbs" style="flex-shrink:0;display:flex;gap:8px;padding:0.8rem 2rem 1.2rem;overflow-x:auto;border-top:1px solid rgba(255,255,255,0.06);"></div>
+  <!-- Info bar -->
+  <div style="flex-shrink:0;padding:0.8rem 2rem 1rem;display:flex;align-items:center;justify-content:space-between;gap:2rem;">
+    <div id="lb-desc" style="font-size:0.85rem;color:#6b7a9a;line-height:1.6;"></div>
+    <div id="lb-stack" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;flex-shrink:0;"></div>
+  </div>
+</div>
+
+<!-- ═══════════ PROJECTS SECTION ═══════════ -->
 <section id="projects">
   <div class="container">
     <div class="section-header reveal">
       <span class="section-tag">Portfolio</span>
       <h2 class="section-title">Key Projects</h2>
       <div class="section-line"></div>
+      <p style="color:#6b7a9a;margin-top:1rem;font-size:0.88rem;">Upload real screenshots for each project — drag &amp; drop or click the upload zone</p>
     </div>
     <div class="projects-grid">
-      <div class="proj-card reveal">
+
+      <!-- ── PROJECT 0 ── Machinery Management System -->
+      <div class="proj-card reveal" id="card-0">
+        <input type="file" id="file-0" accept="image/png,image/jpeg,image/webp" multiple style="display:none;" onchange="handleUpload(0,this)">
         <div class="proj-num">01 / Industrial</div>
         <div class="proj-name">Machinery Management System</div>
         <div class="proj-desc">Real-time equipment tracking across Idle, active, and maintenance phases with automated compliance monitoring and operator license expiry alerts.</div>
-        <div class="proj-stack">
-          <span class="stack-tag">ASP.NET Core 8</span>
-          <span class="stack-tag">SQL Server</span>
-          <span class="stack-tag">MVC</span>
+        <div id="preview-0" class="upload-zone" onclick="document.getElementById('file-0').click()" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFiles(0,event)">
+          <div class="upload-placeholder">
+            <div class="upload-icon">📁</div>
+            <div class="upload-text">Drop PNG screenshots here</div>
+            <div class="upload-sub">or click to browse</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:0.8rem;">
+          <div class="proj-stack"><span class="stack-tag">ASP.NET Core 8</span><span class="stack-tag">SQL Server</span><span class="stack-tag">MVC</span></div>
+          <button class="view-btn" id="view-0" onclick="openLightbox(0)" style="display:none;">View →</button>
         </div>
       </div>
-      <div class="proj-card reveal">
+
+      <!-- ── PROJECT 1 ── HR Payroll System -->
+      <div class="proj-card reveal" id="card-1">
+        <input type="file" id="file-1" accept="image/png,image/jpeg,image/webp" multiple style="display:none;" onchange="handleUpload(1,this)">
         <div class="proj-num">02 / HR &amp; Payroll</div>
         <div class="proj-name">HR Payroll System</div>
         <div class="proj-desc">Automated payroll processing and employee compensation management with complex calculation engines and reporting dashboards.</div>
-        <div class="proj-stack">
-          <span class="stack-tag">ASP.NET Core 8</span>
-          <span class="stack-tag">MVC</span>
-          <span class="stack-tag">SQL Server</span>
+        <div id="preview-1" class="upload-zone" onclick="document.getElementById('file-1').click()" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFiles(1,event)">
+          <div class="upload-placeholder">
+            <div class="upload-icon">📁</div>
+            <div class="upload-text">Drop PNG screenshots here</div>
+            <div class="upload-sub">or click to browse</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:0.8rem;">
+          <div class="proj-stack"><span class="stack-tag">ASP.NET Core 8</span><span class="stack-tag">MVC</span><span class="stack-tag">SQL Server</span></div>
+          <button class="view-btn" id="view-1" onclick="openLightbox(1)" style="display:none;">View →</button>
         </div>
       </div>
-      <div class="proj-card reveal">
+
+      <!-- ── PROJECT 2 ── Larsa Group Travel -->
+      <div class="proj-card reveal" id="card-2">
+        <input type="file" id="file-2" accept="image/png,image/jpeg,image/webp" multiple style="display:none;" onchange="handleUpload(2,this)">
         <div class="proj-num">03 / Travel</div>
         <div class="proj-name">Larsa Group — Travel &amp; Tours</div>
         <div class="proj-desc">Full travel booking and tour management platform with reservation workflows, customer management, and dynamic pricing modules.</div>
-        <div class="proj-stack">
-          <span class="stack-tag">ASP.NET Core 6</span>
-          <span class="stack-tag">Bootstrap 5</span>
-          <span class="stack-tag">jQuery</span>
+        <div id="preview-2" class="upload-zone" onclick="document.getElementById('file-2').click()" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFiles(2,event)">
+          <div class="upload-placeholder">
+            <div class="upload-icon">📁</div>
+            <div class="upload-text">Drop PNG screenshots here</div>
+            <div class="upload-sub">or click to browse</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:0.8rem;">
+          <div class="proj-stack"><span class="stack-tag">ASP.NET Core 6</span><span class="stack-tag">Bootstrap 5</span><span class="stack-tag">jQuery</span></div>
+          <button class="view-btn" id="view-2" onclick="openLightbox(2)" style="display:none;">View →</button>
         </div>
       </div>
-      <div class="proj-card reveal">
+
+      <!-- ── PROJECT 3 ── Restaurant Management -->
+      <div class="proj-card reveal" id="card-3">
+        <input type="file" id="file-3" accept="image/png,image/jpeg,image/webp" multiple style="display:none;" onchange="handleUpload(3,this)">
         <div class="proj-num">04 / Food &amp; Hospitality</div>
         <div class="proj-name">Restaurant Management System</div>
         <div class="proj-desc">POS, order management, and kitchen workflow system with real-time order tracking, table management, and inventory integration.</div>
-        <div class="proj-stack">
-          <span class="stack-tag">ASP.NET Core 6</span>
-          <span class="stack-tag">Kendo UI</span>
-          <span class="stack-tag">Ajax</span>
+        <div id="preview-3" class="upload-zone" onclick="document.getElementById('file-3').click()" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFiles(3,event)">
+          <div class="upload-placeholder">
+            <div class="upload-icon">📁</div>
+            <div class="upload-text">Drop PNG screenshots here</div>
+            <div class="upload-sub">or click to browse</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:0.8rem;">
+          <div class="proj-stack"><span class="stack-tag">ASP.NET Core 6</span><span class="stack-tag">Kendo UI</span><span class="stack-tag">Ajax</span></div>
+          <button class="view-btn" id="view-3" onclick="openLightbox(3)" style="display:none;">View →</button>
         </div>
       </div>
-      <div class="proj-card reveal">
+
+      <!-- ── PROJECT 4 ── Documents Management -->
+      <div class="proj-card reveal" id="card-4">
+        <input type="file" id="file-4" accept="image/png,image/jpeg,image/webp" multiple style="display:none;" onchange="handleUpload(4,this)">
         <div class="proj-num">05 / Enterprise</div>
         <div class="proj-name">Documents Management System</div>
         <div class="proj-desc">Secure document storage platform with version control, access management, full-text search, and audit trail capabilities.</div>
-        <div class="proj-stack">
-          <span class="stack-tag">ASP.NET Core 6</span>
-          <span class="stack-tag">Bootstrap 5</span>
-          <span class="stack-tag">SQL Server</span>
+        <div id="preview-4" class="upload-zone" onclick="document.getElementById('file-4').click()" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFiles(4,event)">
+          <div class="upload-placeholder">
+            <div class="upload-icon">📁</div>
+            <div class="upload-text">Drop PNG screenshots here</div>
+            <div class="upload-sub">or click to browse</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:0.8rem;">
+          <div class="proj-stack"><span class="stack-tag">ASP.NET Core 6</span><span class="stack-tag">Bootstrap 5</span><span class="stack-tag">SQL Server</span></div>
+          <button class="view-btn" id="view-4" onclick="openLightbox(4)" style="display:none;">View →</button>
         </div>
       </div>
-      <div class="proj-card reveal">
+
+      <!-- ── PROJECT 5 ── Student Management -->
+      <div class="proj-card reveal" id="card-5">
+        <input type="file" id="file-5" accept="image/png,image/jpeg,image/webp" multiple style="display:none;" onchange="handleUpload(5,this)">
         <div class="proj-num">06 / Education</div>
         <div class="proj-name">Student Management System</div>
         <div class="proj-desc">Academic records, enrollment, and student performance tracking system with comprehensive reporting and analytics dashboards.</div>
-        <div class="proj-stack">
-          <span class="stack-tag">ASP.NET EF</span>
-          <span class="stack-tag">Kendo UI</span>
-          <span class="stack-tag">SQL Server</span>
+        <div id="preview-5" class="upload-zone" onclick="document.getElementById('file-5').click()" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFiles(5,event)">
+          <div class="upload-placeholder">
+            <div class="upload-icon">📁</div>
+            <div class="upload-text">Drop PNG screenshots here</div>
+            <div class="upload-sub">or click to browse</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:0.8rem;">
+          <div class="proj-stack"><span class="stack-tag">ASP.NET EF</span><span class="stack-tag">Kendo UI</span><span class="stack-tag">SQL Server</span></div>
+          <button class="view-btn" id="view-5" onclick="openLightbox(5)" style="display:none;">View →</button>
         </div>
       </div>
-      <div class="proj-card reveal">
+
+      <!-- ── PROJECT 6 ── Mobile Shop -->
+      <div class="proj-card reveal" id="card-6">
+        <input type="file" id="file-6" accept="image/png,image/jpeg,image/webp" multiple style="display:none;" onchange="handleUpload(6,this)">
         <div class="proj-num">07 / Retail</div>
         <div class="proj-name">Mobile Shop Management System</div>
         <div class="proj-desc">Point-of-sale and inventory system tailored for mobile retail shops, with barcode scanning, supplier management, and profit analysis.</div>
-        <div class="proj-stack">
-          <span class="stack-tag">ASP.NET Core 6</span>
-          <span class="stack-tag">Kendo UI</span>
-          <span class="stack-tag">SQL Server</span>
+        <div id="preview-6" class="upload-zone" onclick="document.getElementById('file-6').click()" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFiles(6,event)">
+          <div class="upload-placeholder">
+            <div class="upload-icon">📁</div>
+            <div class="upload-text">Drop PNG screenshots here</div>
+            <div class="upload-sub">or click to browse</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:0.8rem;">
+          <div class="proj-stack"><span class="stack-tag">ASP.NET Core 6</span><span class="stack-tag">Kendo UI</span><span class="stack-tag">SQL Server</span></div>
+          <button class="view-btn" id="view-6" onclick="openLightbox(6)" style="display:none;">View →</button>
         </div>
       </div>
-      <div class="proj-card reveal">
+
+      <!-- ── PROJECT 7 ── Project Management -->
+      <div class="proj-card reveal" id="card-7">
+        <input type="file" id="file-7" accept="image/png,image/jpeg,image/webp" multiple style="display:none;" onchange="handleUpload(7,this)">
         <div class="proj-num">08 / Operations</div>
         <div class="proj-name">Project Management System</div>
         <div class="proj-desc">Task tracking, team collaboration, and project lifecycle management with Gantt views, resource allocation, and milestone tracking.</div>
-        <div class="proj-stack">
-          <span class="stack-tag">ASP.NET Core 6</span>
-          <span class="stack-tag">Bootstrap 5</span>
-          <span class="stack-tag">jQuery</span>
+        <div id="preview-7" class="upload-zone" onclick="document.getElementById('file-7').click()" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFiles(7,event)">
+          <div class="upload-placeholder">
+            <div class="upload-icon">📁</div>
+            <div class="upload-text">Drop PNG screenshots here</div>
+            <div class="upload-sub">or click to browse</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:0.8rem;">
+          <div class="proj-stack"><span class="stack-tag">ASP.NET Core 6</span><span class="stack-tag">Bootstrap 5</span><span class="stack-tag">jQuery</span></div>
+          <button class="view-btn" id="view-7" onclick="openLightbox(7)" style="display:none;">View →</button>
         </div>
       </div>
+
     </div>
   </div>
 </section>
@@ -944,6 +1113,814 @@
 </footer>
 
 <script>
+// ═══════════════════════════════════════════════════════════════════
+// SVG SCREENSHOT GENERATOR — all screens baked as data URLs
+// ═══════════════════════════════════════════════════════════════════
+const C = {
+  bg:'#0a0e1a', bg2:'#0f1526', bg3:'#141d35', bg4:'#111827',
+  white:'#f0f4ff', silver:'#a8b2c8', muted:'#6b7a9a',
+  gold:'#c9a84c', green:'#28c840', red:'#ff5f57',
+  amber:'#febc2e', blue:'#4a9eff', purple:'#a855f7', teal:'#14b8a6'
+};
+function enc(s){ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s); }
+function svg(body){ return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" font-family="Arial,sans-serif">${body}</svg>`; }
+function rect(x,y,w,h,fill,rx=0){ return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" rx="${rx}"/>`; }
+function txt(x,y,content,fill,size,weight='normal',anchor='start'){ return `<text x="${x}" y="${y}" fill="${fill}" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}">${content}</text>`; }
+function circle(cx,cy,r,fill){ return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}"/>`; }
+function line(x1,y1,x2,y2,stroke,sw=1){ return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${sw}"/>`; }
+function pill(x,y,w,h,bg,textFill,label){ return `${rect(x,y,w,h,bg,3)}${txt(x+w/2,y+h/2+4,label,textFill,10,'bold','middle')}`; }
+
+function navBar(appName, accent){
+  return rect(0,0,1200,50,C.bg3)+line(0,50,1200,50,'rgba(255,255,255,0.08)')+
+    circle(22,25,8,accent)+txt(36,31,appName,C.white,14,'bold')+
+    txt(460,31,'Dashboard',accent,12)+txt(560,31,'Reports',C.muted,12)+txt(650,31,'Settings',C.muted,12)+txt(740,31,'Profile',C.muted,12)+
+    circle(1170,25,16,C.bg2)+txt(1170,30,'RK',C.gold,11,'bold','middle');
+}
+function sideBar(items, activeIdx, accent){
+  let s = rect(0,50,170,650,C.bg4)+line(170,50,170,700,'rgba(255,255,255,0.06)');
+  items.forEach((item,i)=>{
+    const iy=50+i*38;
+    if(i===activeIdx){ s+=rect(0,iy,170,38,'rgba(201,168,76,0.1)')+rect(0,iy,3,38,accent); }
+    s+=txt(18,iy+24,item,i===activeIdx?accent:C.muted,12);
+  });
+  return s;
+}
+function statBox(x,y,w,label,value,sub,accent){
+  return rect(x,y,w,82,C.bg2,6)+rect(x,y,w,3,accent,1)+
+    txt(x+14,y+20,label,C.muted,10)+txt(x+14,y+50,value,C.white,24,'bold')+txt(x+14,y+68,sub,accent,11);
+}
+function tblHead(x,y,w,cols){
+  const cw=w/cols.length;
+  return rect(x,y,w,30,'rgba(255,255,255,0.05)')+cols.map((c,i)=>txt(x+i*cw+12,y+20,c,C.silver,11,'bold')).join('');
+}
+function tblRow(x,y,w,cells,even,badgeIdx=-1,badgeColors={}){
+  const cw=w/cells.length;
+  let r=rect(x,y,w,34,even?'rgba(255,255,255,0.02)':'transparent')+line(x,y+33,x+w,y+33,'rgba(255,255,255,0.04)');
+  cells.forEach((cell,i)=>{
+    if(i===badgeIdx){
+      const bc=badgeColors[cell]||C.muted;
+      r+=rect(x+i*cw+10,y+9,74,16,bc+'22',3)+txt(x+i*cw+47,y+21,cell,bc,10,'bold','middle');
+    } else {
+      r+=txt(x+i*cw+12,y+22,cell,i===0?C.white:C.silver,12);
+    }
+  });
+  return r;
+}
+function barChart(x,y,w,h,bars,accent){
+  let s=rect(x,y,w,h,'rgba(255,255,255,0.03)',6)+line(x,y+h,x+w,y+h,'rgba(255,255,255,0.08)');
+  const bw=Math.floor(w/bars.length)-8, maxVal=Math.max(...bars.map(b=>b.v));
+  bars.forEach((b,i)=>{
+    const bh=Math.round((b.v/maxVal)*(h-36));
+    const bx=x+i*(bw+8)+4, by=y+h-bh-16;
+    s+=rect(bx,by,bw,bh,accent+'cc',2)+txt(bx+bw/2,y+h-2,b.l,C.muted,10,'normal','middle')+txt(bx+bw/2,by-4,b.v,accent,10,'bold','middle');
+  });
+  return s;
+}
+function progressBar(x,y,w,h,pct,accent){
+  return rect(x,y,w,h,'rgba(255,255,255,0.08)',2)+rect(x,y,Math.round(w*pct/100),h,accent,2);
+}
+function formField(x,y,w,label,val){
+  return txt(x,y-4,label,C.muted,10)+rect(x,y,w,30,'rgba(255,255,255,0.05)',4)+line(x,y+30,x+w,y+30,'rgba(255,255,255,0.12)')+txt(x+10,y+20,val,C.white,12);
+}
+function avatar(cx,cy,r,initials,accent){
+  return circle(cx,cy,r,accent+'33')+txt(cx,cy+5,initials,accent,11,'bold','middle');
+}
+
+// ── SCREEN DEFINITIONS (4 per project × 8 projects) ──────────────────────────
+
+const SCREENS = {
+  // ── 0: Machinery Management ──────────────────────────────────────────────────
+  0:[
+    ()=>enc(svg(  // Dashboard
+      rect(0,0,1200,700,C.bg)+navBar('MachineryMS',C.gold)+
+      sideBar(['Dashboard','Equipment','Operators','Compliance','Projects','Reports'],0,C.gold)+
+      txt(186,90,'Equipment Dashboard',C.white,18,'bold')+
+      statBox(186,105,188,'TOTAL EQUIPMENT','48','All units',C.gold)+
+      statBox(384,105,188,'ACTIVE','31','Running now',C.green)+
+      statBox(582,105,188,'IDLE','12','Standby',C.amber)+
+      statBox(780,105,188,'MAINTENANCE','5','In service',C.red)+
+      tblHead(186,200,990,['Machine ID','Name','Type','Status','Operator','Last Check'])+
+      tblRow(186,230,990,['MX-001','Crane A7','Tower Crane','Active','Ahmed K.','2026-05-25'],false,3,{Active:C.green})+
+      tblRow(186,264,990,['MX-002','Forklift B3','Counterbalance','Idle','—','2026-05-24'],true,3,{Idle:C.amber})+
+      tblRow(186,298,990,['MX-003','Excavator C1','Hydraulic','Maintenance','Workshop','2026-05-23'],false,3,{Maintenance:C.red})+
+      tblRow(186,332,990,['MX-004','Compressor D9','Air Compressor','Active','Rauf K.','2026-05-25'],true,3,{Active:C.green})+
+      tblRow(186,366,990,['MX-005','Generator E2','Diesel Gen.','Active','Tariq M.','2026-05-25'],false,3,{Active:C.green})+
+      tblRow(186,400,990,['MX-006','Loader F8','Wheel Loader','Idle','—','2026-05-22'],true,3,{Idle:C.amber})+
+      txt(186,460,'Equipment Utilization',C.white,14,'bold')+
+      ['Crane A7','Compressor D9','Generator E2','Excavator C1'].map((m,i)=>
+        progressBar(186,480+i*32,500,10,[85,92,78,0][i],C.gold)+txt(700,490+i*32,[85,92,78,0][i]+'%',C.gold,11,'bold')+txt(186,490+i*32,m,C.silver,11)
+      ).join('')
+    )),
+    ()=>enc(svg(  // Compliance
+      rect(0,0,1200,700,C.bg)+navBar('MachineryMS',C.gold)+
+      sideBar(['Dashboard','Equipment','Operators','Compliance','Projects','Reports'],3,C.gold)+
+      txt(186,90,'Compliance & Certification Tracker',C.white,18,'bold')+
+      statBox(186,105,188,'VALID CERTS','39','Up to date',C.green)+
+      statBox(384,105,188,'EXPIRING SOON','7','Within 30 days',C.amber)+
+      statBox(582,105,188,'EXPIRED','2','Immediate action',C.red)+
+      statBox(780,105,188,'RENEWAL RATE','94%','This quarter',C.gold)+
+      tblHead(186,200,990,['Certificate','Entity','Type','Issue Date','Expiry Date','Status'])+
+      [['Crane Ops License','Ahmed K.','Operator Cert','2025-06-10','2026-06-10','Expiring'],
+       ['MX-001 Inspection','Crane A7','Equipment Cert','2025-05-01','2026-05-31','Critical'],
+       ['Safety Clearance','MX-004','Safety Cert','2025-12-01','2026-12-01','Valid'],
+       ['Operator Permit','Rauf K.','Operator Cert','2025-09-15','2026-09-15','Valid'],
+       ['Fire Safety Cert','Site Office','Facility','2025-01-10','2026-01-10','Expiring']
+      ].map((r,i)=>tblRow(186,230+i*34,990,r,i%2===1,5,{Valid:C.green,Expiring:C.amber,Critical:C.red})).join('')+
+      txt(186,420,'Upcoming Renewals',C.gold,13,'bold')+
+      ['MX-001 Inspection — expires in 6 days','Crane Ops License (Ahmed K.) — expires in 16 days','Site Fire Safety — expires in 20 days'].map((n,i)=>
+        rect(186,440+i*34,800,28,C.bg2,4)+circle(200,454+i*34,5,[C.red,C.amber,C.amber][i])+txt(216,459+i*34,n,C.silver,12)
+      ).join('')
+    )),
+    ()=>enc(svg(  // Projects
+      rect(0,0,1200,700,C.bg)+navBar('MachineryMS',C.gold)+
+      sideBar(['Dashboard','Equipment','Operators','Compliance','Projects','Reports'],4,C.gold)+
+      txt(186,90,'Active Projects',C.white,18,'bold')+
+      [['Jabal Ali Dock Expansion','On Track',72,C.gold],['Port Crane Installation','In Progress',40,C.blue],['Workshop Retrofit','Near Complete',90,C.green],['Generator Overhaul','Delayed',25,C.red]
+      ].map(([name,status,pct,col],i)=>{
+        const y=110+i*110;
+        return rect(186,y,990,95,C.bg2,6)+rect(186,y,990,3,col,1)+
+          txt(202,y+24,name,C.white,14,'bold')+txt(202,y+44,`Status: ${status}`,col,11)+
+          txt(1100,y+24,pct+'%',col,18,'bold','end')+
+          progressBar(202,y+58,960,10,pct,col)+
+          txt(202,y+82,'Machinery assigned: '+(3+i),C.muted,11)+txt(500,y+82,'Operators: '+(2+i),C.muted,11)+txt(750,y+82,'Est. completion: Jun '+(10+i*5)+', 2026',C.muted,11);
+      }).join('')+
+      txt(186,560,'Resource Summary',C.white,14,'bold')+
+      statBox(186,580,188,'PROJECTS','4','Active',C.gold)+statBox(384,580,188,'MACHINES IN USE','18','Deployed',C.blue)+statBox(582,580,188,'OPERATORS','12','On site',C.green)+statBox(780,580,188,'BUDGET USED','68%','Of quarterly',C.amber)
+    )),
+    ()=>enc(svg(  // Attendance
+      rect(0,0,1200,700,C.bg)+navBar('MachineryMS',C.gold)+
+      sideBar(['Dashboard','Equipment','Operators','Compliance','Projects','Reports'],2,C.gold)+
+      txt(186,90,'Operator Attendance — 25 May 2026',C.white,18,'bold')+
+      statBox(186,105,188,'PRESENT','8','On duty today',C.green)+
+      statBox(384,105,188,'ABSENT','2','Not checked in',C.red)+
+      statBox(582,105,188,'ON LEAVE','1','Approved leave',C.amber)+
+      statBox(780,105,188,'TOTAL SHIFTS','11','Today',C.gold)+
+      tblHead(186,200,990,['Operator','Machine','Check-In','Check-Out','Hours','Status'])+
+      [['Ahmed Khalil','Crane A7','07:00','16:00','9h','Present'],['Rauf Khalid','Comp. D9','08:00','—','5h','On Duty'],
+       ['Tariq Mehmood','—','—','—','0h','Absent'],['Sara Nawaz','Forklift B3','07:30','14:30','7h','Present'],
+       ['Bilal Rehman','Generator E2','06:00','14:00','8h','Present'],['Kamran Ali','Loader F8','09:00','—','3h','On Duty']
+      ].map((r,i)=>tblRow(186,230+i*34,990,r,i%2===1,5,{Present:C.green,'On Duty':C.blue,Absent:C.red})).join('')
+    )),
+  ],
+
+  // ── 1: HR Payroll ────────────────────────────────────────────────────────────
+  1:[
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('HR Payroll',C.blue)+
+      sideBar(['Dashboard','Employees','Payroll','Leave','Reports','Settings'],0,C.blue)+
+      txt(186,90,'Payroll Dashboard — May 2026',C.white,18,'bold')+
+      statBox(186,105,188,'EMPLOYEES','124','Active staff',C.blue)+statBox(384,105,188,'PAYROLL COST','$48,200','This month',C.gold)+
+      statBox(582,105,188,'PROCESSED','118','Completed',C.green)+statBox(780,105,188,'PENDING','6','Awaiting',C.amber)+
+      tblHead(186,200,990,['Employee','Department','Basic Salary','Deductions','Net Pay','Status'])+
+      [['Ahmed K.','Engineering','$3,500','$350','$3,150','Paid'],['Sara N.','Human Resources','$2,800','$280','$2,520','Paid'],
+       ['Tariq M.','Operations','$3,200','$320','$2,880','Pending'],['Bilal R.','IT Department','$3,600','$360','$3,240','Paid'],
+       ['Kamran A.','Finance','$2,900','$290','$2,610','Paid'],['Rauf K.','Development','$4,000','$400','$3,600','Pending']
+      ].map((r,i)=>tblRow(186,230+i*34,990,r,i%2===1,5,{Paid:C.green,Pending:C.amber})).join('')+
+      txt(186,450,'Department Payroll Summary',C.white,14,'bold')+
+      barChart(186,470,990,180,[{v:14200,l:'Engineering'},{v:8400,l:'HR'},{v:12600,l:'Operations'},{v:7800,l:'IT'},{v:5200,l:'Finance'}],C.blue)
+    )),
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('HR Payroll',C.blue)+
+      sideBar(['Dashboard','Employees','Payroll','Leave','Reports','Settings'],1,C.blue)+
+      txt(186,90,'Employee Directory',C.white,18,'bold')+
+      rect(186,108,200,32,C.bg2,4)+txt(198,128,'Search employees...',C.muted,12)+
+      rect(840,108,120,32,C.blue,4)+txt(900,128,'+ Add Employee',C.white,11,'bold','middle')+
+      [['Ahmed K.','AK','Sr. Engineer','Engineering','Active'],['Sara N.','SN','HR Manager','Human Resources','Active'],
+       ['Tariq M.','TM','Operations Lead','Operations','Active'],['Bilal R.','BR','Developer','IT Department','Active'],
+       ['Kamran A.','KA','Finance Analyst','Finance','On Leave'],['Rauf K.','RK','Sr. Developer','IT Department','Active']
+      ].map(([name,init,role,dept,status],i)=>{
+        const y=155+i*72;
+        return rect(186,y,990,65,C.bg2,6)+avatar(216,y+32,20,init,C.blue)+
+          txt(248,y+24,name,C.white,13,'bold')+txt(248,y+42,role,C.silver,11)+txt(248,y+58,dept,C.muted,11)+
+          pill(900,y+18,74,20,status==='Active'?C.green+'33':C.amber+'33',status==='Active'?C.green:C.amber,status);
+      }).join('')
+    )),
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('HR Payroll',C.blue)+
+      sideBar(['Dashboard','Employees','Payroll','Leave','Reports','Settings'],3,C.blue)+
+      txt(186,90,'Leave Requests',C.white,18,'bold')+
+      statBox(186,105,188,'ANNUAL LEAVE','18','Days this year',C.blue)+statBox(384,105,188,'SICK LEAVE','5','This month',C.red)+
+      statBox(582,105,188,'APPROVED','12','This month',C.green)+statBox(780,105,188,'PENDING','4','Under review',C.amber)+
+      tblHead(186,200,990,['Employee','Leave Type','From','To','Days','Status'])+
+      [['Ahmed K.','Annual Leave','2026-06-01','2026-06-07','7','Approved'],['Sara N.','Sick Leave','2026-05-28','2026-05-29','2','Pending'],
+       ['Tariq M.','Annual Leave','2026-07-10','2026-07-17','8','Pending'],['Bilal R.','Emergency','2026-05-26','2026-05-26','1','Approved'],
+       ['Kamran A.','Annual Leave','2026-06-15','2026-06-22','8','Approved'],['Rauf K.','Sick Leave','2026-05-20','2026-05-21','2','Approved']
+      ].map((r,i)=>tblRow(186,230+i*34,990,r,i%2===1,5,{Approved:C.green,Pending:C.amber})).join('')
+    )),
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('HR Payroll',C.blue)+
+      sideBar(['Dashboard','Employees','Payroll','Leave','Reports','Settings'],4,C.blue)+
+      txt(186,90,'Payroll Report — 2026',C.white,18,'bold')+
+      barChart(186,115,600,260,[{v:38000,l:'Jan'},{v:41000,l:'Feb'},{v:39500,l:'Mar'},{v:44000,l:'Apr'},{v:48200,l:'May'},{v:45000,l:'Jun (est)'}],C.blue)+
+      txt(820,130,'Summary',C.white,14,'bold')+
+      statBox(820,150,340,'YTD PAYROLL','$210,700','Jan–May 2026',C.blue)+
+      statBox(820,248,'340','AVG MONTHLY','$42,140','Per month',C.gold)+
+      statBox(820,346,'340','HEADCOUNT','124','Active employees',C.green)+
+      txt(186,405,'Department Breakdown',C.white,14,'bold')+
+      [['Engineering','$14,200',72,C.blue],['HR','$8,400',43,C.purple],['Operations','$12,600',64,C.gold],['IT','$7,800',40,C.green],['Finance','$5,200',26,C.amber]
+      ].map(([dept,amt,pct,col],i)=>
+        txt(186,432+i*40,dept,C.silver,12)+progressBar(320,424+i*40,600,12,pct,col)+txt(936,436+i*40,amt,col,12,'bold')
+      ).join('')
+    )),
+  ],
+
+  // ── 2: Travel & Tours ────────────────────────────────────────────────────────
+  2:[
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('Larsa Travel',C.green)+
+      sideBar(['Dashboard','Bookings','Tours','Customers','Pricing','Reports'],0,C.green)+
+      txt(186,90,'Booking Overview',C.white,18,'bold')+
+      statBox(186,105,188,'BOOKINGS','342','This month',C.green)+statBox(384,105,188,'REVENUE','$128K','May 2026',C.gold)+
+      statBox(582,105,188,'ACTIVE TOURS','18','Ongoing',C.blue)+statBox(780,105,188,'CUSTOMERS','1,240','Registered',C.purple)+
+      tblHead(186,200,990,['Booking ID','Customer','Destination','Travel Date','Amount','Status'])+
+      [['#BK-4412','Ali Hassan','Dubai → Istanbul','2026-06-10','$1,200','Confirmed'],
+       ['#BK-4413','Maria Torres','Dubai → Paris','2026-06-15','$2,400','Pending'],
+       ['#BK-4414','Rauf Khalid','Dubai → Bali','2026-07-01','$1,800','Confirmed'],
+       ['#BK-4415','Sara Nawaz','Dubai → Bangkok','2026-06-20','$1,400','Confirmed'],
+       ['#BK-4416','Ahmed H.','Dubai → London','2026-07-10','$2,100','Pending'],
+       ['#BK-4417','Bilal R.','Dubai → Maldives','2026-08-01','$3,200','Confirmed']
+      ].map((r,i)=>tblRow(186,230+i*34,990,r,i%2===1,5,{Confirmed:C.green,Pending:C.amber})).join('')
+    )),
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('Larsa Travel',C.green)+
+      sideBar(['Dashboard','Bookings','Tours','Customers','Pricing','Reports'],2,C.green)+
+      txt(186,90,'Tour Packages',C.white,18,'bold')+
+      [['Istanbul Explorer','7 Days','$1,200','Apr–Oct','18 seats left',C.gold],
+       ['Bali Paradise','10 Days','$1,800','Year-round','8 seats left',C.blue],
+       ['Paris Luxury','5 Days','$2,400','May–Sep','12 seats left',C.purple],
+       ['Thailand Adventure','8 Days','$1,400','Nov–Mar','22 seats left',C.green],
+       ['London Classic','6 Days','$2,100','All year','5 seats left',C.amber],
+       ['Maldives Escape','7 Days','$3,200','Oct–Apr','4 seats left',C.red]
+      ].map(([name,dur,price,season,seats,col],i)=>{
+        const col2=i%3, row=Math.floor(i/3);
+        const x=186+col2*330, y=115+row*200;
+        return rect(x,y,310,180,C.bg2,8)+rect(x,y,310,4,col,1)+
+          txt(x+16,y+28,name,C.white,14,'bold')+txt(x+16,y+50,dur+' · '+season,C.silver,11)+
+          txt(x+16,y+80,price,col,22,'bold')+txt(x+16,y+105,seats,C.muted,11)+
+          pill(x+16,y+130,80,22,col+'33',col,'Book Now');
+      }).join('')
+    )),
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('Larsa Travel',C.green)+
+      sideBar(['Dashboard','Bookings','Tours','Customers','Pricing','Reports'],1,C.green)+
+      txt(186,90,'New Reservation',C.white,18,'bold')+
+      formField(186,130,295,'CUSTOMER NAME','Ali Hassan')+
+      formField(500,130,295,'PASSPORT NO.','AB1234567')+
+      formField(810,130,340,'EMAIL','ali.hassan@email.com')+
+      formField(186,210,295,'TOUR PACKAGE','Istanbul Explorer — 7 Days')+
+      formField(500,210,295,'DEPARTURE DATE','2026-06-10')+
+      formField(810,210,340,'RETURN DATE','2026-06-17')+
+      formField(186,290,295,'NO. OF TRAVELLERS','2 Adults')+
+      formField(500,290,295,'ROOM TYPE','Double Deluxe')+
+      formField(810,290,340,'TOTAL AMOUNT','$2,400')+
+      formField(186,370,965,'SPECIAL REQUESTS','Vegetarian meals, airport transfer, late check-out')+
+      txt(186,440,'Payment Details',C.white,14,'bold')+
+      formField(186,460,295,'PAYMENT METHOD','Credit Card — Visa')+
+      formField(500,460,295,'ADVANCE PAID','$800 (33%)')+
+      formField(810,460,340,'BALANCE DUE','$1,600 — On departure')+
+      rect(186,530,120,36,C.green,4)+txt(246,553,'Confirm',C.white,13,'bold','middle')+
+      rect(320,530,100,36,'rgba(255,255,255,0.06)',4)+txt(370,553,'Save Draft',C.silver,13,'normal','middle')
+    )),
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('Larsa Travel',C.green)+
+      sideBar(['Dashboard','Bookings','Tours','Customers','Pricing','Reports'],5,C.green)+
+      txt(186,90,'Revenue Analytics — 2026',C.white,18,'bold')+
+      barChart(186,110,700,240,[{v:32000,l:'Jan'},{v:41000,l:'Feb'},{v:38000,l:'Mar'},{v:52000,l:'Apr'},{v:72000,l:'May'},{v:58000,l:'Jun (est)'}],C.green)+
+      txt(910,120,'Key Metrics',C.white,14,'bold')+
+      statBox(910,140,256,'YTD REVENUE','$235K','Jan–May',C.green)+
+      statBox(910,238,'256','AVG BOOKING','$1,580','Per customer',C.gold)+
+      statBox(910,336,'256','GROWTH','+24%','vs last year',C.blue)+
+      txt(186,380,'Top Destinations',C.white,14,'bold')+
+      [['Istanbul','$42,000',72,C.gold],['Bali','$38,000',65,C.blue],['Paris','$34,000',58,C.purple],['Bangkok','$28,000',48,C.green],['London','$22,000',38,C.amber]
+      ].map(([d,r,p,col],i)=>
+        txt(186,405+i*40,d,C.silver,12)+progressBar(310,397+i*40,550,12,p,col)+txt(876,409+i*40,r,col,12,'bold')
+      ).join('')
+    )),
+  ],
+
+  // ── 3: Restaurant ────────────────────────────────────────────────────────────
+  3:[
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('RestaurantMS',C.red)+
+      sideBar(['POS Terminal','Orders','Tables','Kitchen','Inventory','Reports'],0,C.red)+
+      txt(186,90,'POS Terminal — Table 4',C.white,18,'bold')+
+      rect(186,108,480,560,C.bg2,6)+txt(200,135,'Menu Items',C.silver,12,'bold')+
+      [['Grilled Chicken','$18'],['Pasta Carbonara','$16'],['Caesar Salad','$12'],['Beef Burger','$20'],['French Fries','$6'],['Tiramisu','$10'],['Soft Drink','$4'],['Mineral Water','$3']
+      ].map(([n,p],i)=>{
+        const x=196+i%2*232, y=152+Math.floor(i/2)*62;
+        return rect(x,y,220,52,C.bg3,4)+txt(x+12,y+20,n,C.white,12)+txt(x+12,y+38,p,C.red,13,'bold');
+      }).join('')+
+      rect(676,108,500,560,C.bg3,6)+txt(690,135,'Current Order',C.silver,12,'bold')+
+      line(676,148,1176,148,C.bg4)+
+      [['Grilled Chicken','x1','$18'],['Pasta Carbonara','x2','$32'],['Caesar Salad','x1','$12'],['Soft Drink','x2','$8']
+      ].map(([n,q,p],i)=>{
+        const y=165+i*44;
+        return rect(676,y,500,40,i%2?'rgba(255,255,255,0.02)':'transparent')+
+          txt(692,y+25,n,C.white,12)+txt(960,y+25,q,C.muted,12,'normal','middle')+txt(1160,y+25,p,C.red,13,'bold','end');
+      }).join('')+
+      line(676,340,1176,340,'rgba(255,255,255,0.08)')+
+      txt(692,370,'Subtotal:',C.silver,12)+txt(1160,370,'$70',C.white,13,'bold','end')+
+      txt(692,394,'Tax (5%):',C.silver,12)+txt(1160,394,'$3.50',C.white,12,'normal','end')+
+      txt(692,430,'TOTAL',C.white,16,'bold')+txt(1160,430,'$73.50',C.gold,18,'bold','end')+
+      rect(692,460,460,46,C.red,4)+txt(922,488,'Charge $73.50',C.white,14,'bold','middle')+
+      rect(692,516,220,36,C.bg2,4)+txt(802,538,'Split Bill',C.silver,12,'normal','middle')+
+      rect(920,516,232,36,C.bg2,4)+txt(1036,538,'Apply Discount',C.silver,12,'normal','middle')
+    )),
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('RestaurantMS',C.red)+
+      sideBar(['POS Terminal','Orders','Tables','Kitchen','Inventory','Reports'],2,C.red)+
+      txt(186,90,'Floor Plan — Hall A',C.white,18,'bold')+
+      txt(186,112,'Live table status as of 7:42 PM',C.muted,12)+
+      [
+        {n:1,s:'Occupied',g:4,x:196,y:140},{n:2,s:'Available',g:0,x:396,y:140},{n:3,s:'Reserved',g:0,x:596,y:140},{n:4,s:'Occupied',g:3,x:796,y:140},
+        {n:5,s:'Available',g:0,x:196,y:300},{n:6,s:'Occupied',g:6,x:396,y:300},{n:7,s:'Reserved',g:0,x:596,y:300},{n:8,s:'Available',g:0,x:796,y:300},
+        {n:9,s:'Occupied',g:2,x:196,y:460},{n:10,s:'Available',g:0,x:396,y:460},{n:11,s:'Occupied',g:5,x:596,y:460},{n:12,s:'Reserved',g:0,x:796,y:460}
+      ].map(t=>{
+        const col=t.s==='Occupied'?C.red:t.s==='Reserved'?C.amber:C.green;
+        const bg=t.s==='Occupied'?'rgba(255,95,87,0.15)':t.s==='Reserved'?'rgba(254,188,46,0.15)':'rgba(40,200,64,0.1)';
+        return rect(t.x,t.y,170,130,bg,8)+rect(t.x,t.y,170,4,col,1)+
+          txt(t.x+85,t.y+50,'T'+t.n,col,28,'bold','middle')+txt(t.x+85,t.y+78,t.s,col,12,'normal','middle')+
+          txt(t.x+85,t.y+100,t.g?t.g+' guests':'',C.muted,11,'normal','middle');
+      }).join('')+
+      [['Occupied',C.red],[' Reserved',C.amber],['  Available',C.green]
+      ].map(([l,c],i)=>circle(980+i*90,650,8,c)+txt(994+i*90,655,l,C.silver,11)).join('')
+    )),
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('RestaurantMS',C.red)+
+      sideBar(['POS Terminal','Orders','Tables','Kitchen','Inventory','Reports'],3,C.red)+
+      txt(186,90,'Kitchen Display System',C.white,18,'bold')+
+      txt(186,112,'Live orders — auto-updating',C.muted,12)+
+      [
+        {t:'T4',items:['Grilled Chicken x1','Pasta Carbonara x2','Caesar Salad x1'],time:'8 min ago',st:'New',col:C.red},
+        {t:'T6',items:['Beef Burger x2','French Fries x2','Soft Drink x3'],time:'14 min ago',st:'Cooking',col:C.amber},
+        {t:'T2',items:['Tiramisu x2','Mineral Water x4'],time:'21 min ago',st:'Ready',col:C.green},
+        {t:'T9',items:['Pasta Carbonara x1','Caesar Salad x2'],time:'5 min ago',st:'New',col:C.red},
+        {t:'T11',items:['Grilled Chicken x3','Soft Drink x3'],time:'18 min ago',st:'Cooking',col:C.amber},
+        {t:'T8',items:['Beef Burger x1','French Fries x1'],time:'26 min ago',st:'Ready',col:C.green}
+      ].map(({t,items,time,st,col},i)=>{
+        const x=186+i%3*330, y=130+Math.floor(i/3)*230;
+        return rect(x,y,310,210,C.bg2,8)+rect(x,y,310,4,col,1)+
+          txt(x+14,y+28,'Table '+t,C.white,16,'bold')+pill(x+180,y+12,86,22,col+'33',col,st)+
+          items.map((item,j)=>txt(x+14,y+60+j*28,item,C.silver,12)).join('')+
+          txt(x+14,y+190,'⏱ '+time,C.muted,11);
+      }).join('')
+    )),
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('RestaurantMS',C.red)+
+      sideBar(['POS Terminal','Orders','Tables','Kitchen','Inventory','Reports'],5,C.red)+
+      txt(186,90,'Daily Sales Report — 25 May 2026',C.white,18,'bold')+
+      statBox(186,105,188,'ORDERS TODAY','87','Completed',C.red)+statBox(384,105,188,'REVENUE','$3,240','Today',C.gold)+
+      statBox(582,105,188,'AVG ORDER','$37','Per order',C.blue)+statBox(780,105,188,'COVERS','196','Guests served',C.green)+
+      txt(186,208,'Hourly Revenue',C.white,14,'bold')+
+      barChart(186,225,700,220,[{v:120,l:'11am'},{v:280,l:'12pm'},{v:460,l:'1pm'},{v:390,l:'2pm'},{v:180,l:'3pm'},{v:220,l:'4pm'},{v:340,l:'5pm'},{v:420,l:'6pm'},{v:380,l:'7pm'},{v:450,l:'8pm'}],C.red)+
+      txt(910,208,'Top Selling Items',C.white,14,'bold')+
+      [['Grilled Chicken','$18','64 orders',C.gold],['Pasta Carbonara','$16','51 orders',C.blue],['Beef Burger','$20','44 orders',C.green],['Caesar Salad','$12','38 orders',C.purple],['Tiramisu','$10','29 orders',C.amber]
+      ].map(([n,p,cnt,col],i)=>
+        rect(910,228+i*72,260,62,C.bg2,6)+rect(910,228+i*72,260,3,col,1)+
+          txt(924,256+i*72,n,C.white,12,'bold')+txt(924,272+i*72,p+' · '+cnt,C.silver,11)
+      ).join('')
+    )),
+  ],
+
+  // ── 4: Documents Management ──────────────────────────────────────────────────
+  4:[
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('DocMS',C.purple)+
+      sideBar(['Library','Upload','Access','Versions','Audit','Search'],0,C.purple)+
+      txt(186,90,'Document Library',C.white,18,'bold')+
+      statBox(186,105,188,'TOTAL DOCS','1,842','Active files',C.purple)+statBox(384,105,188,'STORAGE','48.2 GB','Used',C.gold)+
+      statBox(582,105,188,'RESTRICTED','124','Access controlled',C.red)+statBox(780,105,188,'PUBLIC','318','Open access',C.green)+
+      tblHead(186,200,990,['File Name','Category','Size','Modified','Access Level','Version'])+
+      [['Q1_Report_2026.pdf','Finance','2.4 MB','2026-05-20','Restricted','v3.1'],
+       ['Contract_Template.docx','Legal','480 KB','2026-05-18','Public','v1.0'],
+       ['System_Architecture.pptx','IT','8.2 MB','2026-05-15','Internal','v2.4'],
+       ['HR_Policy_Manual.pdf','HR','1.1 MB','2026-05-10','Internal','v2.0'],
+       ['Annual_Budget_2026.xlsx','Finance','3.8 MB','2026-05-08','Restricted','v1.2'],
+       ['Employee_Handbook.pdf','HR','920 KB','2026-05-05','Public','v4.0']
+      ].map((r,i)=>tblRow(186,230+i*34,990,r,i%2===1,4,{Restricted:C.red,Internal:C.amber,Public:C.green})).join('')
+    )),
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('DocMS',C.purple)+
+      sideBar(['Library','Upload','Access','Versions','Audit','Search'],3,C.purple)+
+      txt(186,90,'Version History — Q1_Report_2026.pdf',C.white,18,'bold')+
+      txt(186,112,'Showing all 5 versions',C.muted,12)+
+      [['v3.1','2026-05-20','Rauf K.','Updated Q1 financials, added executive charts',true],
+       ['v3.0','2026-05-15','Ahmed K.','Added executive summary and recommendations',false],
+       ['v2.4','2026-05-01','Rauf K.','Revised projections and risk assessment section',false],
+       ['v2.0','2026-04-20','Sara N.','Restructured format, added appendix tables',false],
+       ['v1.0','2026-04-10','Sara N.','Initial draft uploaded for review',false]
+      ].map(([v,d,u,note,cur],i)=>{
+        const y=130+i*90;
+        return rect(186,y,990,80,cur?'rgba(168,85,247,0.08)':C.bg2,6)+(cur?rect(186,y,990,2,C.purple,1):'')+
+          txt(202,y+30,v,C.purple,18,'bold')+txt(202,y+54,d+' · '+u,C.muted,11)+
+          txt(310,y+30,note,C.white,13)+
+          (cur?pill(1060,y+20,90,28,C.purple+'33',C.purple,'Current'):'');
+      }).join('')
+    )),
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('DocMS',C.purple)+
+      sideBar(['Library','Upload','Access','Versions','Audit','Search'],2,C.purple)+
+      txt(186,90,'Access Control & Permissions',C.white,18,'bold')+
+      tblHead(186,115,990,['Role','View','Download','Edit','Delete','Share','Admin Panel'])+
+      [['Administrator','Yes','Yes','Yes','Yes','Yes','Yes'],
+       ['Editor','Yes','Yes','Yes','No','Yes','No'],
+       ['Reviewer','Yes','Yes','No','No','No','No'],
+       ['Viewer','Yes','No','No','No','No','No'],
+       ['Guest','Limited','No','No','No','No','No']
+      ].map((row,i)=>{
+        const [role,...perms]=row;
+        return rect(186,145+i*56,990,52,i%2?'rgba(255,255,255,0.02)':'transparent')+
+          txt(198,175+i*56,role,C.white,13,'bold')+
+          perms.map((p,j)=>{
+            const col=p==='Yes'?C.green:p==='No'?C.red:C.amber;
+            return txt(380+j*134,175+i*56,p,col,12,'bold');
+          }).join('');
+      }).join('')+
+      txt(186,440,'Role Assignment — May 2026',C.white,14,'bold')+
+      statBox(186,460,188,'ADMINS','3','Full access',C.purple)+statBox(384,460,188,'EDITORS','12','Can edit docs',C.blue)+
+      statBox(582,460,188,'REVIEWERS','28','Read + comment',C.gold)+statBox(780,460,188,'VIEWERS','81','Read only',C.green)
+    )),
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('DocMS',C.purple)+
+      sideBar(['Library','Upload','Access','Versions','Audit','Search'],4,C.purple)+
+      txt(186,90,'Audit Trail Log',C.white,18,'bold')+
+      txt(186,112,'All document activity — last 7 days',C.muted,12)+
+      tblHead(186,130,990,['Timestamp','User','Action','Document','IP Address'])+
+      [['2026-05-25 10:42','Rauf K.','Downloaded','Q1_Report_2026.pdf','192.168.1.42'],
+       ['2026-05-25 09:15','Ahmed K.','Edited','Contract_Template.docx','192.168.1.18'],
+       ['2026-05-24 16:30','Sara N.','Uploaded','HR_Policy_v2.pdf','192.168.1.55'],
+       ['2026-05-24 14:22','Bilal R.','Viewed','System_Architecture.pptx','192.168.1.31'],
+       ['2026-05-24 11:00','Tariq M.','Shared','Q1_Report_2026.pdf','192.168.1.67'],
+       ['2026-05-23 17:15','Ahmed K.','Deleted','Old_Draft_v1.docx','192.168.1.18'],
+       ['2026-05-23 09:40','Rauf K.','Created','Budget_2026_v2.xlsx','192.168.1.42'],
+       ['2026-05-22 15:20','Sara N.','Access Changed','HR_Policy_v2.pdf','192.168.1.55']
+      ].map((r,i)=>tblRow(186,160+i*34,990,r,i%2===1)).join('')
+    )),
+  ],
+
+  // ── 5: Student Management ────────────────────────────────────────────────────
+  5:[
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('StudentMS',C.amber)+
+      sideBar(['Dashboard','Students','Courses','Attendance','Grades','Reports'],0,C.amber)+
+      txt(186,90,'Academic Overview',C.white,18,'bold')+
+      statBox(186,105,188,'STUDENTS','1,840','Enrolled',C.amber)+statBox(384,105,188,'COURSES','48','Active',C.blue)+
+      statBox(582,105,188,'AVG ATTENDANCE','91%','This semester',C.green)+statBox(780,105,188,'PASS RATE','87%','Latest exams',C.purple)+
+      tblHead(186,200,990,['Student ID','Name','Program','GPA','Attendance','Status'])+
+      [['S-2024-001','Rauf Khalid','Computer Science','3.8','96%','Active'],
+       ['S-2024-002','Ahmed Hassan','Information Tech','3.5','88%','Active'],
+       ['S-2024-003','Sara Nawaz','Computer Science','3.2','79%','Warning'],
+       ['S-2024-004','Bilal Rehman','Software Eng.','3.9','98%','Active'],
+       ['S-2024-005','Kamran Ali','Data Science','2.8','71%','Warning'],
+       ['S-2024-006','Maria Torres','Information Tech','3.6','92%','Active']
+      ].map((r,i)=>tblRow(186,230+i*34,990,r,i%2===1,5,{Active:C.green,Warning:C.amber})).join('')
+    )),
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('StudentMS',C.amber)+
+      sideBar(['Dashboard','Students','Courses','Attendance','Grades','Reports'],4,C.amber)+
+      txt(186,90,'Gradebook — CS401: Advanced Algorithms',C.white,18,'bold')+
+      tblHead(186,115,990,['Student','Midterm (30%)','Assignment (20%)','Project (20%)','Final (30%)','Total','Grade'])+
+      [['Rauf Khalid','92','88','95','90','91.2','A'],['Ahmed Hassan','78','82','80','85','81.6','B+'],
+       ['Sara Nawaz','65','70','72','68','68.5','B'],['Bilal Rehman','88','90','86','91','89.0','A-'],
+       ['Kamran Ali','55','62','60','58','58.7','C+'],['Maria Torres','80','84','88','82','82.8','B+']
+      ].map(([n,...scores],i)=>{
+        const grade=scores[scores.length-1];
+        const gcol=grade.startsWith('A')?C.green:grade.startsWith('B')?C.blue:C.amber;
+        return rect(186,145+i*56,990,52,i%2?'rgba(255,255,255,0.02)':'transparent')+line(186,196+i*56,1176,196+i*56,'rgba(255,255,255,0.04)')+
+          txt(198,175+i*56,n,C.white,13,'bold')+
+          scores.slice(0,-2).map((s,j)=>txt(400+j*128,175+i*56,s+'%',C.silver,12)).join('')+
+          txt(910,175+i*56,scores[scores.length-2],C.white,13,'bold')+
+          txt(1060,175+i*56,grade,gcol,16,'bold','middle');
+      }).join('')
+    )),
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('StudentMS',C.amber)+
+      sideBar(['Dashboard','Students','Courses','Attendance','Grades','Reports'],3,C.amber)+
+      txt(186,90,'Attendance Register — 25 May 2026',C.white,18,'bold')+
+      statBox(186,105,188,'PRESENT','18','Out of 24',C.green)+statBox(384,105,188,'ABSENT','4','Not attended',C.red)+
+      statBox(582,105,188,'LATE','2','After 10 min',C.amber)+statBox(780,105,188,'RATE','75%','Today',C.blue)+
+      tblHead(186,200,990,['Student','9:00 AM','11:00 AM','2:00 PM','4:00 PM','Total','%'])+
+      [['Rauf Khalid','P','P','P','P','4/4','100%'],['Ahmed Hassan','P','A','P','P','3/4','75%'],
+       ['Sara Nawaz','A','A','P','P','2/4','50%'],['Bilal Rehman','P','P','P','L','3/4','75%'],
+       ['Kamran Ali','L','P','P','A','2/4','50%'],['Maria Torres','P','P','P','P','4/4','100%']
+      ].map(([n,s1,s2,s3,s4,tot,pct],i)=>{
+        const sCols={P:C.green,A:C.red,L:C.amber};
+        return rect(186,230+i*34,990,34,i%2?'rgba(255,255,255,0.02)':'transparent')+line(186,263+i*34,1176,263+i*34,'rgba(255,255,255,0.04)')+
+          txt(198,252+i*34,n,C.white,12)+
+          [s1,s2,s3,s4].map((s,j)=>circle(464+j*128,247+i*34,8,sCols[s]+'66')+txt(464+j*128,251+i*34,s,sCols[s],10,'bold','middle')).join('')+
+          txt(900,252+i*34,tot,C.silver,12)+txt(1060,252+i*34,pct,C.amber,12,'bold','middle');
+      }).join('')
+    )),
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('StudentMS',C.amber)+
+      sideBar(['Dashboard','Students','Courses','Attendance','Grades','Reports'],1,C.amber)+
+      txt(186,90,'New Student Enrollment',C.white,18,'bold')+
+      txt(186,112,'Academic Year 2026–27',C.muted,12)+
+      formField(186,140,295,'FULL NAME','Rauf Khalid')+
+      formField(500,140,295,'DATE OF BIRTH','1997-03-15')+
+      formField(810,140,340,'NATIONALITY','Pakistani')+
+      formField(186,215,295,'PROGRAM','Computer Science (BS)')+
+      formField(500,215,295,'SEMESTER','Fall 2026 — 1st Year')+
+      formField(810,215,340,'STUDENT ID (AUTO)','S-2026-184')+
+      formField(186,290,295,'CONTACT NUMBER','+92 333 1234567')+
+      formField(500,290,295,'EMAIL','rauf@email.com')+
+      formField(810,290,340,'GUARDIAN NAME','Muhammad Taib')+
+      formField(186,365,600,'HOME ADDRESS','DIP, 86 Street, Dubai, UAE')+
+      formField(800,365,350,'GUARDIAN CONTACT','+971 528 921 670')+
+      txt(186,440,'Previous Academic Record',C.white,14,'bold')+
+      formField(186,460,295,'LAST QUALIFICATION','FSc Pre-Engineering')+
+      formField(500,460,295,'BOARD / UNIVERSITY','BISE KPK')+
+      formField(810,460,340,'MARKS / GPA','746 / 1100 — A Grade')+
+      rect(186,530,130,36,C.amber,4)+txt(251,553,'Enroll Now',C.white,13,'bold','middle')+
+      rect(326,530,110,36,'rgba(255,255,255,0.06)',4)+txt(381,553,'Save Draft',C.silver,12,'normal','middle')
+    )),
+  ],
+
+  // ── 6: Mobile Shop ───────────────────────────────────────────────────────────
+  6:[
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('MobileShopMS',C.blue)+
+      sideBar(['POS Terminal','Inventory','Suppliers','Sales','Warranty','Reports'],0,C.blue)+
+      txt(186,90,'Sales POS Terminal',C.white,18,'bold')+
+      rect(186,108,480,560,C.bg2,6)+txt(200,135,'Product Catalog',C.silver,12,'bold')+
+      [['iPhone 15 Pro 256GB','$1,100'],['Samsung Galaxy S24','$880'],['Google Pixel 8','$750'],
+       ['OnePlus 12 Pro','$680'],['iPhone Case Pro','$45'],['Screen Protector','$18'],['Charging Cable','$25'],['Power Bank 20K','$55']
+      ].map(([n,p],i)=>{
+        const x=196+i%2*232, y=152+Math.floor(i/2)*62;
+        return rect(x,y,220,52,C.bg3,4)+txt(x+12,y+22,n.length>20?n.slice(0,20)+'...':n,C.white,11)+txt(x+12,y+40,p,C.blue,13,'bold');
+      }).join('')+
+      rect(676,108,500,560,C.bg3,6)+txt(690,135,'Sale #1024 — Walk-in Customer',C.silver,12,'bold')+
+      line(676,148,1176,148,'rgba(255,255,255,0.07)')+
+      [['iPhone 15 Pro 256GB','IMEI: 35-123456','x1','$1,100'],['iPhone Pro Case','SKU: CS-001','x1','$45'],['Screen Protector','SKU: SP-002','x1','$18']
+      ].map(([n,sku,q,p],i)=>{
+        const y=160+i*56;
+        return rect(676,y,500,52,i%2?'rgba(255,255,255,0.02)':'transparent')+
+          txt(692,y+22,n,C.white,12)+txt(692,y+40,sku,C.muted,10)+txt(960,y+30,q,C.silver,12,'normal','middle')+txt(1160,y+30,p,C.blue,13,'bold','end');
+      }).join('')+
+      line(676,336,1176,336,'rgba(255,255,255,0.08)')+
+      txt(692,362,'Subtotal',C.silver,12)+txt(1160,362,'$1,163',C.white,12,'normal','end')+
+      txt(692,388,'VAT (5%)',C.silver,12)+txt(1160,388,'$58.15',C.white,12,'normal','end')+
+      txt(692,424,'TOTAL',C.white,16,'bold')+txt(1160,424,'$1,221.15',C.gold,20,'bold','end')+
+      rect(692,460,460,42,C.blue,4)+txt(922,486,'Complete Sale',C.white,13,'bold','middle')+
+      rect(692,512,220,34,C.bg2,4)+txt(802,533,'Print Receipt',C.silver,11,'normal','middle')+
+      rect(920,512,232,34,C.bg2,4)+txt(1036,533,'Warranty Card',C.silver,11,'normal','middle')
+    )),
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('MobileShopMS',C.blue)+
+      sideBar(['POS Terminal','Inventory','Suppliers','Sales','Warranty','Reports'],1,C.blue)+
+      txt(186,90,'Stock Inventory',C.white,18,'bold')+
+      statBox(186,105,188,'TOTAL SKUs','284','Active models',C.blue)+statBox(384,105,188,'STOCK VALUE','$142K','Current',C.gold)+
+      statBox(582,105,188,'LOW STOCK','12','Reorder needed',C.red)+statBox(780,105,188,'TURNOVER','68%','This month',C.green)+
+      tblHead(186,200,990,['Brand','Model','Storage','Stock Qty','Cost Price','Retail Price','Margin'])+
+      [['Apple','iPhone 15 Pro','256GB','8','$920','$1,100','17.3%'],['Apple','iPhone 15','128GB','14','$710','$880','19.3%'],
+       ['Samsung','Galaxy S24','256GB','12','$680','$880','22.7%'],['Samsung','Galaxy A55','128GB','20','$280','$380','26.3%'],
+       ['Google','Pixel 8','128GB','5','$550','$750','26.7%'],['OnePlus','12 Pro','256GB','9','$500','$680','26.5%']
+      ].map((r,i)=>tblRow(186,230+i*34,990,r,i%2===1)).join('')
+    )),
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('MobileShopMS',C.blue)+
+      sideBar(['POS Terminal','Inventory','Suppliers','Sales','Warranty','Reports'],4,C.blue)+
+      txt(186,90,'Warranty Claims Management',C.white,18,'bold')+
+      statBox(186,105,188,'TOTAL CLAIMS','28','This year',C.blue)+statBox(384,105,188,'IN PROGRESS','5','Being processed',C.amber)+
+      statBox(582,105,188,'RESOLVED','21','Completed',C.green)+statBox(780,105,188,'REJECTED','2','Not covered',C.red)+
+      tblHead(186,200,990,['Sale ID','Product','IMEI','Customer','Claim Date','Issue','Status'])+
+      [['#1020','iPhone 15 Pro','35-123456','Ali Hassan','2026-05-22','Battery drain','In Progress'],
+       ['#1015','Samsung S24','35-789012','Sara Nawaz','2026-05-18','Screen flicker','Resolved'],
+       ['#1018','Pixel 8','35-345678','Rauf Khalid','2026-05-20','Camera issue','Pending'],
+       ['#1010','iPhone 15','35-901234','Ahmed K.','2026-05-10','Charging port','Resolved'],
+       ['#1025','OnePlus 12','35-567890','Bilal R.','2026-05-24','Speaker issue','In Progress']
+      ].map((r,i)=>tblRow(186,230+i*34,990,r,i%2===1,6,{'In Progress':C.amber,Resolved:C.green,Pending:C.blue})).join('')
+    )),
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('MobileShopMS',C.blue)+
+      sideBar(['POS Terminal','Inventory','Suppliers','Sales','Warranty','Reports'],5,C.blue)+
+      txt(186,90,'Profit Analysis — May 2026',C.white,18,'bold')+
+      statBox(186,105,188,'GROSS REVENUE','$38,400','This month',C.blue)+statBox(384,105,188,'NET PROFIT','$8,200','After costs',C.green)+
+      statBox(582,105,188,'MARGIN','21.4%','Avg margin',C.gold)+statBox(780,105,188,'UNITS SOLD','42','This month',C.purple)+
+      txt(186,210,'Monthly Revenue Trend',C.white,14,'bold')+
+      barChart(186,228,600,220,[{v:24000,l:'Jan'},{v:29000,l:'Feb'},{v:32000,l:'Mar'},{v:35000,l:'Apr'},{v:38400,l:'May'}],C.blue)+
+      txt(820,210,'Top Brands by Revenue',C.white,14,'bold')+
+      [['Apple','$16,400',42,C.blue],['Samsung','$11,800',31,C.gold],['Google','$6,200',16,C.green],['OnePlus','$4,000',11,C.purple]
+      ].map(([b,r,p,col],i)=>{
+        const y=228+i*64;
+        return rect(820,y,356,54,C.bg2,6)+rect(820,y,356,3,col,1)+
+          txt(836,y+26,b,C.white,13,'bold')+txt(836,y+44,r,col,12)+progressBar(950,y+20,200,8,p,col)+txt(1165,y+30,p+'%',col,11,'bold','end');
+      }).join('')+
+      txt(186,468,'Sales by Category',C.white,14,'bold')+
+      [['Flagship Phones','$24,800',64.5,C.blue],['Mid-range Phones','$8,600',22.4,C.gold],['Accessories','$5,000',13.1,C.green]
+      ].map(([cat,rev,pct,col],i)=>
+        txt(186,494+i*42,cat,C.silver,12)+progressBar(380,486+i*42,550,12,pct,col)+txt(945,498+i*42,rev,col,12,'bold')+txt(1050,498+i*42,pct+'%',C.muted,11)
+      ).join('')
+    )),
+  ],
+
+  // ── 7: Project Management ────────────────────────────────────────────────────
+  7:[
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('ProjectMS',C.teal)+
+      sideBar(['Dashboard','Projects','Tasks','Team','Timeline','Reports'],0,C.teal)+
+      txt(186,90,'Project Dashboard',C.white,18,'bold')+
+      statBox(186,105,188,'ACTIVE PROJECTS','6','In progress',C.teal)+statBox(384,105,188,'OPEN TASKS','34','Across projects',C.amber)+
+      statBox(582,105,188,'TEAM SIZE','8','Members',C.blue)+statBox(780,105,188,'ON TIME','83%','Delivery rate',C.green)+
+      txt(186,210,'Kanban Board — MachineryMS Project',C.white,14,'bold')+
+      [['To Do',C.muted,['Design DB Schema','API Specification','Test Cases']],
+       ['In Progress',C.amber,['Auth Module','Dashboard UI']],
+       ['Review',C.blue,['Unit Tests','API Docs']],
+       ['Done',C.green,['Project Setup','CI/CD Pipeline','DB Migration']]
+      ].map(([col,color,tasks],i)=>{
+        const x=186+i*248, y=230;
+        return rect(x,y,230,380,C.bg2,6)+rect(x,y,230,4,color,1)+
+          txt(x+12,y+24,col,color,11,'bold')+
+          tasks.map((t,j)=>rect(x+10,y+40+j*60,210,48,C.bg3,4)+txt(x+22,y+68+j*60,t,C.white,11)).join('');
+      }).join('')
+    )),
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('ProjectMS',C.teal)+
+      sideBar(['Dashboard','Projects','Tasks','Team','Timeline','Reports'],2,C.teal)+
+      txt(186,90,'Task Management',C.white,18,'bold')+
+      statBox(186,105,188,'TOTAL TASKS','56','All projects',C.teal)+statBox(384,105,188,'IN PROGRESS','14','Active work',C.amber)+
+      statBox(582,105,188,'COMPLETED','38','Done',C.green)+statBox(780,105,188,'OVERDUE','4','Past deadline',C.red)+
+      tblHead(186,200,990,['Task','Project','Assignee','Priority','Due Date','Status'])+
+      [['Build Auth Module','MachineryMS','Rauf K.','High','2026-05-30','In Progress'],
+       ['Design Dashboard UI','MachineryMS','Ahmed K.','High','2026-06-05','In Progress'],
+       ['Write Unit Tests','MachineryMS','Sara N.','Medium','2026-06-10','To Do'],
+       ['API Documentation','HR Payroll','Bilal R.','Low','2026-06-15','To Do'],
+       ['Database Optimization','Travel App','Rauf K.','High','2026-05-28','In Progress'],
+       ['Mobile Responsive Fix','DocMS','Ahmed K.','Medium','2026-06-08','Review']
+      ].map((r,i)=>tblRow(186,230+i*34,990,r,i%2===1)).join('')
+    )),
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('ProjectMS',C.teal)+
+      sideBar(['Dashboard','Projects','Tasks','Team','Timeline','Reports'],3,C.teal)+
+      txt(186,90,'Team Workload',C.white,18,'bold')+
+      [['Rauf K.','Backend Lead','RK',C.teal,8,6],['Ahmed K.','Frontend Dev','AK',C.blue,6,4],
+       ['Sara N.','QA Engineer','SN',C.green,5,3],['Bilal R.','DevOps Eng.','BR',C.purple,4,2],
+       ['Kamran A.','DB Admin','KA',C.gold,7,5],['Maria T.','UI Designer','MT',C.red,3,2]
+      ].map(([name,role,init,col,total,done],i)=>{
+        const y=115+i*86;
+        return rect(186,y,990,76,C.bg2,6)+
+          circle(220,y+38,22,col+'33')+txt(220,y+42,init,col,12,'bold','middle')+
+          txt(254,y+28,name,C.white,14,'bold')+txt(254,y+48,role,C.silver,11)+
+          txt(800,y+22,'Tasks: '+done+'/'+total,C.muted,11)+
+          txt(800,y+40,'Completed: '+Math.round(done/total*100)+'%',col,12,'bold')+
+          progressBar(920,y+32,220,10,Math.round(done/total*100),col);
+      }).join('')
+    )),
+    ()=>enc(svg(
+      rect(0,0,1200,700,C.bg)+navBar('ProjectMS',C.teal)+
+      sideBar(['Dashboard','Projects','Tasks','Team','Timeline','Reports'],4,C.teal)+
+      txt(186,90,'Project Timeline — MachineryMS',C.white,18,'bold')+
+      txt(186,112,'Sprint 3 · May 15 – Jun 15, 2026',C.muted,12)+
+      [['Project Kickoff & Setup',true,'Apr 1','Apr 7'],['Database Architecture & Schema',true,'Apr 8','Apr 20'],
+       ['Backend API Development',true,'Apr 21','May 15'],['Frontend Dashboard UI',false,'May 16','Jun 1'],
+       ['Third-party Integration',false,'May 20','Jun 5'],['Testing & QA Phase',false,'Jun 5','Jun 12'],
+       ['UAT & Client Review',false,'Jun 10','Jun 20'],['Production Deployment',false,'Jun 22','Jul 1']
+      ].map(([name,done,start,end],i)=>{
+        const y=135+i*62;
+        const col=done?C.green:C.muted;
+        return rect(186,y,990,52,i%2?'rgba(255,255,255,0.02)':'transparent',4)+
+          circle(210,y+26,10,done?C.green:C.bg3)+(done?txt(210,y+30,'✓',C.white,9,'bold','middle'):circle(210,y+26,5,C.bg2))+
+          rect(210,y+50,1,62,'rgba(255,255,255,0.08)')+
+          txt(228,y+22,name,done?C.white:C.silver,13,(done?'bold':'normal'))+
+          txt(228,y+42,start+' → '+end,C.muted,11)+
+          (done?pill(1060,y+14,100,24,C.green+'33',C.green,'Completed'):pill(1060,y+14,100,24,C.muted+'22',C.muted,'Upcoming'));
+      }).join('')
+    )),
+  ],
+};
+
+// Pre-populate PROJECT_IMAGES with generated SVG data URLs
+const PROJECT_IMAGES = SCREENS;
+
+// ═══════════════════════════════════════════════════════════════════
+// LIGHTBOX ENGINE
+// ═══════════════════════════════════════════════════════════════════
+const PROJ_META=[
+  {tag:'01 / Industrial',title:'Machinery Management System',desc:'Real-time equipment tracking across Idle, active, and maintenance phases with automated compliance monitoring and operator license expiry alerts.',stack:['ASP.NET Core 8','SQL Server','MVC','Entity Framework','Bootstrap 5']},
+  {tag:'02 / HR & Payroll',title:'HR Payroll System',desc:'Automated payroll processing and employee compensation management with complex calculation engines, leave management, and reporting dashboards.',stack:['ASP.NET Core 8','MVC','SQL Server','Crystal Reports','Entity Framework']},
+  {tag:'03 / Travel',title:'Larsa Group — Travel & Tours',desc:'Full travel booking and tour management platform with reservation workflows, customer management, dynamic pricing, and itinerary builder.',stack:['ASP.NET Core 6','Bootstrap 5','jQuery','SQL Server','WebAPI2']},
+  {tag:'04 / Food & Hospitality',title:'Restaurant Management System',desc:'POS, order management, and kitchen workflow system with real-time order tracking, table management, inventory integration, and end-of-day reports.',stack:['ASP.NET Core 6','Kendo UI','Ajax','SQL Server','SignalR']},
+  {tag:'05 / Enterprise',title:'Documents Management System',desc:'Secure document storage with version control, role-based access management, full-text search, audit trail, and automated retention policies.',stack:['ASP.NET Core 6','Bootstrap 5','SQL Server','Entity Framework','WebAPI2']},
+  {tag:'06 / Education',title:'Student Management System',desc:'Academic records management with enrollment, course assignment, attendance tracking, performance analytics, and grade reporting.',stack:['ASP.NET EF','Kendo UI','SQL Server','Crystal Reports','Bootstrap']},
+  {tag:'07 / Retail',title:'Mobile Shop Management System',desc:'Specialized POS and inventory for mobile retail — handles product catalog, IMEI tracking, supplier orders, warranty management, and profit analysis.',stack:['ASP.NET Core 6','Kendo UI','SQL Server','Bootstrap 5','Ajax']},
+  {tag:'08 / Operations',title:'Project Management System',desc:'Full project lifecycle management with task boards, team collaboration, Gantt-style views, resource allocation, sprint management, and milestone tracking.',stack:['ASP.NET Core 6','Bootstrap 5','jQuery','SQL Server','Ajax']},
+];
+
+// Custom image overrides per slot (from user uploads)
+const CUSTOM_IMAGES = { /* projId: { slotIdx: dataURL } */ };
+
+function getImage(projId, idx) {
+  if (CUSTOM_IMAGES[projId] && CUSTOM_IMAGES[projId][idx]) return CUSTOM_IMAGES[projId][idx];
+  return PROJECT_IMAGES[projId][idx](); // call the generator
+}
+function getTotalScreens(projId) { return PROJECT_IMAGES[projId].length; }
+
+let lbProj = 0, lbIdx = 0;
+
+function openLightbox(projId, startIdx=0) {
+  lbProj = projId; lbIdx = startIdx;
+  const m = PROJ_META[projId];
+  document.getElementById('lb-tag').textContent = m.tag;
+  document.getElementById('lb-title').textContent = m.title;
+  document.getElementById('lb-desc').textContent = m.desc;
+  document.getElementById('lb-stack').innerHTML = m.stack.map(s=>
+    `<span style="font-size:0.7rem;padding:.25rem .7rem;background:rgba(201,168,76,.12);border:1px solid rgba(201,168,76,.25);border-radius:2px;color:#c9a84c;font-family:'JetBrains Mono',monospace;">${s}</span>`
+  ).join('');
+  document.getElementById('lb-add-input').onchange = function(){
+    replaceSlot(lbProj, lbIdx, this.files[0]);
+    this.value='';
+  };
+  document.getElementById('lightbox').style.display='flex';
+  document.body.style.overflow='hidden';
+  lbRender();
+}
+
+function lbRender() {
+  const img = document.getElementById('lb-img');
+  img.style.opacity='0';
+  setTimeout(()=>{ img.src = getImage(lbProj, lbIdx); img.style.opacity='1'; }, 120);
+  document.getElementById('lb-counter').textContent = `Screen ${lbIdx+1} of ${getTotalScreens(lbProj)}`;
+  lbThumbs();
+}
+
+function lbThumbs() {
+  const total = getTotalScreens(lbProj);
+  document.getElementById('lb-thumbs').innerHTML = Array.from({length:total},(_,i)=>
+    `<div onclick="lbGoTo(${i})" style="flex-shrink:0;width:90px;height:56px;border-radius:5px;overflow:hidden;border:2px solid ${i===lbIdx?'#c9a84c':'rgba(255,255,255,0.1)'};cursor:pointer;position:relative;">
+       <img src="${getImage(lbProj,i)}" style="width:100%;height:100%;object-fit:cover;display:block;">
+       <div style="position:absolute;bottom:2px;right:3px;font-size:9px;color:#c9a84c;background:rgba(10,14,26,0.85);padding:1px 5px;border-radius:6px;">${i+1}</div>
+     </div>`
+  ).join('');
+}
+
+function lbGoTo(i){ lbIdx=i; lbRender(); }
+function lbNav(dir){ lbIdx=(lbIdx+dir+getTotalScreens(lbProj))%getTotalScreens(lbProj); lbRender(); }
+function closeLightbox(){ document.getElementById('lightbox').style.display='none'; document.body.style.overflow=''; }
+
+// Replace a specific screenshot slot with a user-uploaded file
+function replaceSlot(projId, slotIdx, file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  const url = URL.createObjectURL(file);
+  if (!CUSTOM_IMAGES[projId]) CUSTOM_IMAGES[projId] = {};
+  CUSTOM_IMAGES[projId][slotIdx] = url;
+  renderCardPreview(projId);
+  if (document.getElementById('lightbox').style.display==='flex') lbRender();
+}
+
+// Keyboard
+document.addEventListener('keydown', e=>{
+  if (document.getElementById('lightbox').style.display!=='flex') return;
+  if (e.key==='Escape') closeLightbox();
+  if (e.key==='ArrowRight') lbNav(1);
+  if (e.key==='ArrowLeft') lbNav(-1);
+});
+document.getElementById('lightbox').addEventListener('click', function(e){ if(e.target===this) closeLightbox(); });
+
+// ═══════════════════════════════════════════════════════════════════
+// CARD PREVIEWS — show first screenshot on each project card
+// ═══════════════════════════════════════════════════════════════════
+function renderCardPreview(projId) {
+  const zone = document.getElementById(`preview-${projId}`);
+  if (!zone) return;
+  const url = getImage(projId, 0);
+  const total = getTotalScreens(projId);
+  zone.innerHTML = `
+    <div style="position:relative;width:100%;cursor:pointer;" onclick="openLightbox(${projId},0)">
+      <img src="${url}" style="width:100%;height:130px;object-fit:cover;border-radius:6px;display:block;border:1px solid rgba(255,255,255,0.07);">
+      <div style="position:absolute;inset:0;border-radius:6px;background:linear-gradient(to top,rgba(10,14,26,0.85) 0%,transparent 50%);display:flex;align-items:flex-end;justify-content:space-between;padding:8px 10px;">
+        <span style="font-size:11px;color:#f0f4ff;font-weight:600;">Click to view all screens</span>
+        <span style="font-size:10px;color:#c9a84c;background:rgba(10,14,26,0.7);padding:2px 8px;border-radius:10px;">${total} screens</span>
+      </div>
+    </div>`;
+  zone.style.minHeight='0';
+  zone.style.border='none';
+  zone.style.background='transparent';
+  zone.style.padding='0';
+  document.getElementById(`view-${projId}`).style.display='inline-flex';
+}
+
+// Render all card previews on load
+for (let i=0;i<8;i++) renderCardPreview(i);
+
+// ═══════════════════════════════════════════════════════════════════
+// Upload zone drag & drop (still works for adding new replacements)
+// ═══════════════════════════════════════════════════════════════════
+function handleUpload(projId, input) {
+  if (!input.files.length) return;
+  replaceSlot(projId, lbIdx, input.files[0]);
+  input.value='';
+}
+function dragOver(e){ e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+function dragLeave(e){ e.currentTarget.classList.remove('drag-over'); }
+function dropFiles(projId, e){
+  e.preventDefault(); e.currentTarget.classList.remove('drag-over');
+  const f=e.dataTransfer.files[0]; if(f) replaceSlot(projId,0,f);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SITE ANIMATIONS
+// ═══════════════════════════════════════════════════════════════════
+
 // Particles
 (function() {
   const canvas = document.getElementById('particles');
@@ -1035,6 +2012,8 @@ document.querySelectorAll('.skill-card').forEach(card => {
     card.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
   });
 });
+
+// ─── end ───
 </script>
 </body>
 </html>
